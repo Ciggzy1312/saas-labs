@@ -1,10 +1,11 @@
+import { env } from 'cloudflare:workers';
 import { loadRunIds, loadRunSnapshot, loadRunStats, saveCallEvent } from '../service/calls';
 import type { DashboardSnapshot, RunStats, RunStatsRow, WebhookDelivery } from '../types/calls';
 import { verifySignature } from '../utils/verifySignature';
 import { parseEvent } from './parseEvent';
 
 export async function processCallEvent(delivery: WebhookDelivery) {
-	const secret = process.env.WEBHOOK_SECRET;
+	const secret = env.WEBHOOK_SECRET;
 
 	if (!secret) throw new Error('WEBHOOK_SECRET is not configured');
 	
