@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import type { CallEvent } from '../types/calls';
+import type { CallEvent, DashboardAgent, RecentCall, RunStatsRow, RunSummaryRow, WaitingCallRow } from '../types/calls';
 
 // Each upsert owns only its lifecycle fields. Late events can fill gaps without reopening a call.
 function stateChange(event: CallEvent): D1PreparedStatement {
@@ -57,6 +57,52 @@ export async function saveCallEvent(event: CallEvent, raw: string) {
 	}
 }
 
-export function loadRunSnapshot(_runId?: string) {
-	console.log('Read the run clock, calls and agents from D1, defaulting to the latest run for an unpinned dashboard.');
+const statsColumns = `total_calls, answered, abandoned, in_progress, waiting, avg_wait_seconds, sla_percent,
+	agents_available, agents_on_call, agents_break, agents_offline`;
+
+export function loadRunStats(runId: string) {
+	return env.DB.prepare(`SELECT ${statsColumns} FROM run_stats WHERE run_id = ?`).bind(runId).first<RunStatsRow>();
+}
+
+// Each statement resolves the same run inside one transaction, including when the dashboard follows the latest run.
+const selectedRun = `COALESCE(?, (
+	SELECT run_id FROM runs WHERE last_received_ms IS NOT NULL
+	ORDER BY last_received_ms DESC, run_id LIMIT 1
+))`;
+
+const callColumns = `call_id, queue, queued_ms,
+	CASE WHEN length(caller_number) > 4 THEN '***' || substr(caller_number, -4)
+	     WHEN caller_number IS NOT NULL THEN '***' END AS caller`;
+
+export async function loadRunSnapshot(runId?: string) {
+	const query = (sql: string) => env.DB.prepare(sql).bind(runId ?? null);
+	const [summary, waiting, agents, recent] = await env.DB.batch([
+		query(`
+			SELECT run_id, latest_occurred_ms, ${statsColumns}
+			FROM runs JOIN run_stats USING (run_id)
+			WHERE run_id = ${selectedRun}
+		`),
+		query(`
+			SELECT ${callColumns}, ringing_agent_id
+			FROM calls WHERE run_id = ${selectedRun} AND is_waiting = 1
+			ORDER BY queued_ms ASC NULLS LAST, call_id
+		`),
+		query(`
+			SELECT agent_id, name, status, occurred_ms AS status_changed_ms
+			FROM agents WHERE run_id = ${selectedRun}
+			ORDER BY name COLLATE NOCASE, agent_id
+		`),
+		query(`
+			SELECT ${callColumns}, answering_agent_id AS agent_id, answered_ms, ended_ms, reason AS outcome
+			FROM calls WHERE run_id = ${selectedRun} AND ended_ms IS NOT NULL
+			ORDER BY ended_ms DESC, call_id LIMIT 20
+		`),
+	]);
+
+	return {
+		summary: summary.results[0] as RunSummaryRow | undefined,
+		waiting: waiting.results as WaitingCallRow[],
+		agents: agents.results as DashboardAgent[],
+		recent: recent.results as RecentCall[],
+	};
 }
