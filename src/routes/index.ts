@@ -1,5 +1,5 @@
 import { Router, raw } from 'express';
-import { getDashboard, getStats, receiveCallEvent } from '../controller/calls';
+import { getDashboard, getRuns, getStats, receiveCallEvent } from '../controller/calls';
 import { getHealth } from '../controller/health';
 
 const routes = Router();
@@ -10,6 +10,8 @@ routes.post('/webhooks/calls', raw({ type: () => true, inflate: false }), receiv
 routes.get('/api/stats', getStats);
 
 routes.get('/api/dashboard', getDashboard);
+
+routes.get('/api/runs', getRuns);
 
 routes.get('/api/health', getHealth);
 

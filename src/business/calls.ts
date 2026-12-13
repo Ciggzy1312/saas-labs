@@ -1,4 +1,4 @@
-import { loadRunSnapshot, loadRunStats, saveCallEvent } from '../service/calls';
+import { loadRunIds, loadRunSnapshot, loadRunStats, saveCallEvent } from '../service/calls';
 import type { DashboardSnapshot, RunStats, RunStatsRow, WebhookDelivery } from '../types/calls';
 import { verifySignature } from '../utils/verifySignature';
 import { parseEvent } from './parseEvent';
@@ -44,6 +44,11 @@ function formatStats(row: RunStatsRow | null): RunStats {
 			offline: row?.agents_offline ?? 0,
 		},
 	};
+}
+
+export async function listRuns(): Promise<string[]> {
+	const rows = await loadRunIds();
+	return rows.map(row => row.run_id);
 }
 
 export async function buildDashboard(runId?: string): Promise<DashboardSnapshot> {

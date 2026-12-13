@@ -26,11 +26,19 @@
 					<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 					<span id="clock">--:--:-- UTC</span>
 				</span>
-				<button id="choose" aria-haspopup="dialog">
-					<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
-					<span id="run">Latest run</span>
-					<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
-				</button>
+				<div class="run-picker">
+					<button id="choose" aria-expanded="false" aria-controls="run-menu">
+						<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+						<span id="run">Latest run</span>
+						<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+					</button>
+					<nav id="run-menu" aria-label="Select a run" hidden>
+						<a id="latest" href="/">Follow latest</a>
+						<div class="run-heading">Available runs</div>
+						<p id="run-message" role="status"></p>
+						<div id="run-list"></div>
+					</nav>
+				</div>
 			</div>
 		</div>
 		<p role="alert" id="notice" hidden></p>
@@ -89,13 +97,5 @@
 			</div>
 		</section>
 	</main>
-	<dialog id="picker" aria-labelledby="dialog-title">
-		<form id="run-form">
-			<div class="section-head"><h2 id="dialog-title">Select a run</h2><button type="button" id="close" aria-label="Close">×</button></div>
-			<label for="run-id">Run ID</label>
-			<input id="run-id" required pattern=".*\S.*" placeholder="Enter a run ID" autocomplete="off">
-			<div class="actions"><button type="button" id="latest">Follow latest</button><button class="primary">View run</button></div>
-		</form>
-	</dialog>
 </body>
 </html>

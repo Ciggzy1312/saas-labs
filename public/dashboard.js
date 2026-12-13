@@ -197,24 +197,66 @@ byId('clear-filter').onclick = () => { agentFilter = ''; renderAgents(); };
 byId('order').onchange = () => { if (snapshot) renderQueue(); };
 byId('outcome').onchange = () => { if (snapshot) renderRecent(); };
 
-byId('choose').onclick = () => {
-	byId('run-id').value = pinned || snapshot?.run_id || '';
-	byId('picker').showModal();
-	byId('run-id').select();
-};
-byId('close').onclick = () => byId('picker').close();
+const picker = document.querySelector('.run-picker');
+const choose = byId('choose');
+const menu = byId('run-menu');
+const runList = byId('run-list');
+const runMessage = byId('run-message');
 
-function selectRun(id) {
+function runUrl(id) {
 	const url = new URL(location.href);
 	if (id) url.searchParams.set('run_id', id);
 	else url.searchParams.delete('run_id');
-	location.assign(url);
+	return url.href;
 }
-byId('latest').onclick = () => selectRun('');
-byId('run-form').onsubmit = event => {
-	event.preventDefault();
-	selectRun(byId('run-id').value);
-};
+
+byId('latest').href = runUrl('');
+if (!pinned) byId('latest').setAttribute('aria-current', 'page');
+
+// Fetch history on demand so dashboard polling stays independent of the number of runs.
+async function refreshRuns() {
+	if (runList.hasAttribute('aria-busy')) return;
+	runList.setAttribute('aria-busy', 'true');
+	runMessage.textContent = 'Loading runs…';
+	try {
+		const response = await fetch('/api/runs', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+		if (!response.ok) throw new Error('Runs unavailable');
+		const { runs } = await response.json();
+		const links = document.createDocumentFragment();
+		for (const id of runs) {
+			const link = element('a', id);
+			link.href = runUrl(id);
+			if (id === pinned) link.setAttribute('aria-current', 'page');
+			links.append(link);
+		}
+		runList.replaceChildren(links);
+		runList.scrollTop = 0;
+		runMessage.textContent = runs.length ? '' : 'No runs yet.';
+	} catch {
+		runMessage.textContent = 'Could not refresh runs. Reopen to retry.';
+	} finally {
+		runList.removeAttribute('aria-busy');
+	}
+}
+
+function setMenuOpen(open) {
+	menu.hidden = !open;
+	choose.setAttribute('aria-expanded', String(open));
+	if (open) refreshRuns();
+}
+
+choose.onclick = () => setMenuOpen(menu.hidden);
+function closeOutside(event) {
+	if (!menu.hidden && !picker.contains(event.target)) setMenuOpen(false);
+}
+document.addEventListener('click', closeOutside);
+document.addEventListener('focusin', closeOutside);
+picker.addEventListener('keydown', event => {
+	if (event.key === 'Escape' && !menu.hidden) {
+		setMenuOpen(false);
+		choose.focus();
+	}
+});
 
 window.addEventListener('online', poll);
 poll();

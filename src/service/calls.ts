@@ -64,6 +64,13 @@ export function loadRunStats(runId: string) {
 	return env.DB.prepare(`SELECT ${statsColumns} FROM run_stats WHERE run_id = ?`).bind(runId).first<RunStatsRow>();
 }
 
+export async function loadRunIds() {
+	const { results } = await env.DB.prepare(
+		'SELECT run_id FROM runs ORDER BY last_received_ms DESC, run_id'
+	).all<{ run_id: string }>();
+	return results;
+}
+
 // Each statement resolves the same run inside one transaction, including when the dashboard follows the latest run.
 const selectedRun = `COALESCE(?, (
 	SELECT run_id FROM runs WHERE last_received_ms IS NOT NULL
