@@ -1,11 +1,27 @@
 import { loadRunSnapshot, saveCallEvent } from '../service/calls';
 import type { WebhookDelivery } from '../types/calls';
 import { verifySignature } from '../utils/verifySignature';
+import { parseEvent } from './parseEvent';
 
-export function processCallEvent(delivery: WebhookDelivery) {
-	verifySignature(delivery);
-	console.log('Parse and validate the signed event, ignore unknown types and merge call or agent changes by event time.');
-	saveCallEvent();
+export async function processCallEvent(delivery: WebhookDelivery) {
+	const secret = process.env.WEBHOOK_SECRET;
+
+	if (!secret) throw new Error('WEBHOOK_SECRET is not configured');
+	
+	if (!verifySignature(delivery, secret)) return 'unauthorized';
+
+	let raw: string;
+	try {
+		raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(delivery.rawBody);
+	} catch {
+		return 'invalid';
+	}
+
+	const event = parseEvent(raw);
+	if (event === 'invalid' || event === 'ignored') return event;
+
+	await saveCallEvent(event, raw);
+	return 'accepted';
 }
 
 export function calculateStats(runId?: string) {

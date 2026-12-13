@@ -5,7 +5,7 @@ import { getHealth } from '../controller/health';
 const routes = Router();
 
 // Preserve the original bytes for webhook signature verification.
-routes.post('/webhooks/calls', raw({ type: 'application/json', inflate: false }), receiveCallEvent);
+routes.post('/webhooks/calls', raw({ type: () => true, inflate: false }), receiveCallEvent);
 
 routes.get('/api/stats', getStats);
 
