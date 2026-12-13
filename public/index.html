@@ -3,125 +3,99 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Hello World! | Database health</title>
-	<style>
-		* { box-sizing: border-box; }
-		body {
-			margin: 0;
-			min-height: 100svh;
-			display: grid;
-			place-items: center;
-			padding: 20px;
-			background: radial-gradient(#dddce8 1px, transparent 1px) 0 0 / 20px 20px #f7f7fc;
-			color: #211d35;
-			font: 16px system-ui, sans-serif;
-		}
-		main {
-			width: min(100%, 390px);
-			padding: 36px clamp(20px, 6vw, 36px) 28px;
-			background: white;
-			border: 1px solid #e3e1ee;
-			border-radius: 24px;
-			box-shadow: 0 12px 36px #31215d0d, 0 3px 6px #31215d08;
-			text-align: center;
-		}
-		h1 { margin: 10px 0 26px; font-size: 2.2rem; letter-spacing: -0.05em; }
-		.counter {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			padding: 16px 20px;
-			background: #f5f3ff;
-			border-radius: 14px;
-			font-weight: 500;
-		}
-		output { font: bold 2rem ui-monospace, monospace; color: #5d3dd6; }
-		button {
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			gap: 10px;
-			width: 100%;
-			margin: 14px 0 18px;
-			padding: 15px;
-			border: 0;
-			border-radius: 14px;
-			background: #6242dc;
-			color: white;
-			font: inherit;
-			font-weight: 600;
-			cursor: pointer;
-		}
-		button:hover { background: #5132bf; }
-		button:disabled { opacity: 0.65; cursor: wait; }
-		button:focus-visible { outline: 3px solid #302066; outline-offset: 3px; }
-		p { margin: 0; font-size: 0.9rem; color: #706b80; }
-		p::before {
-			content: "";
-			display: inline-block;
-			width: 8px;
-			height: 8px;
-			margin-right: 8px;
-			border-radius: 50%;
-			background: currentColor;
-		}
-		.success { color: #087451; }
-		.failure { color: #b32942; }
-	</style>
+	<title>Callboard · Call center overview</title>
+	<link rel="stylesheet" href="/dashboard.css">
+	<script src="/dashboard.js" defer></script>
 </head>
 <body>
-	<main>
-		<svg width="124" height="94" viewBox="0 0 124 94" aria-hidden="true">
-			<ellipse cx="62" cy="85" rx="39" ry="5" fill="#eeeaff"/>
-			<g stroke="#302550" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
-				<path fill="#a491fa" d="M32 51v20a30 12 0 0 0 60 0V51"/>
-				<path fill="#c0b2ff" d="M32 33v20a30 12 0 0 0 60 0V33"/>
-				<path fill="#d5cbff" d="M32 18v17a30 12 0 0 0 60 0V18"/>
-				<ellipse cx="62" cy="18" rx="30" ry="12" fill="#e7e1ff"/>
-				<path d="M51 33v4m22-4v4m-15-1q4 6 8 0" fill="none"/>
-				<path d="M41 51v2m0 16v2" stroke="white" stroke-width="4"/>
-				<path fill="#ffda76" d="m16 17 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM108 44l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
-			</g>
-		</svg>
-		<h1>Hello World!</h1>
-		<div class="counter">
-			<label for="count">Successful checks</label>
-			<output id="count">0</output>
+	<header>
+		<div class="wrap bar">
+			<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v5m6-10v15m7-21v26m7-20v14m6-11v6"/></svg>Callboard</div>
+			<div class="connection">
+				<span id="status" role="status">Connecting</span>
+				<span class="cadence">Every 2s</span>
+				<button id="toggle" aria-label="Pause updates" title="Pause updates"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12"/></svg></button>
+			</div>
 		</div>
-		<button type="button">
-			<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M1 12h6l3-9 4 18 3-9h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-			</svg>
-			Check database
-		</button>
-		<p role="status">Ready to check</p>
+	</header>
+	<main class="wrap">
+		<div class="heading">
+			<h1>Call center overview</h1>
+			<div class="tools">
+				<span class="clock" title="Latest event time in this run">
+					<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+					<span id="clock">--:--:-- UTC</span>
+				</span>
+				<button id="choose" aria-haspopup="dialog">
+					<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+					<span id="run">Latest run</span>
+					<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+				</button>
+			</div>
+		</div>
+		<p role="alert" id="notice" hidden></p>
+		<section class="metrics" aria-label="Run statistics">
+			<div><span><svg viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2a16 16 0 0 0 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6q-.4-3 1-3Z"/></svg>Total calls</span><strong id="total_calls">—</strong></div>
+			<div><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Answered</span><strong id="answered">—</strong></div>
+			<div><span><svg viewBox="0 0 24 24"><path d="M2 12h4l4-9 4 18 4-9h4"/></svg>In progress</span><strong id="in_progress">—</strong></div>
+			<div><span><svg viewBox="0 0 24 24"><path d="M3 18q9-7 18 0v3h-5v-3M8 18v3H3v-3M9 3l6 6M9 9l6-6"/></svg>Abandoned</span><strong id="abandoned">—</strong></div>
+			<div><span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m6 2 2-2m-8 8 3-4"/></svg>Avg. wait</span><strong id="avg_wait_seconds">—</strong></div>
+			<div title="Answered within 20 seconds, divided by answered and abandoned calls">
+				<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Service level</span>
+				<strong id="sla_percent">—</strong><i id="gauge" aria-hidden="true"></i>
+			</div>
+		</section>
+		<div class="live-grid">
+			<section class="panel queue">
+				<div class="section-head">
+					<h2>Call queue <span id="waiting" class="count">—</span></h2>
+					<select id="order" aria-label="Queue order"><option value="long">Longest wait first</option><option value="short">Shortest wait first</option></select>
+				</div>
+				<div class="scroll">
+					<table aria-label="Waiting calls">
+						<thead><tr><th>Caller</th><th>Queue</th><th>Status</th><th>Wait time</th></tr></thead>
+						<tbody id="queue"></tbody>
+					</table>
+					<div class="empty" id="no-calls">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-3 2a16 16 0 0 0 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6q-.4-3 1-3Z"/><path d="m14 6 2 2 5-5"/></svg>
+						<b>Queue is clear</b><span>New callers will appear here.</span>
+					</div>
+				</div>
+			</section>
+			<section class="panel team">
+				<div class="section-head"><h2>Agent status <span id="agent-count" class="count">—</span></h2><button id="clear-filter" hidden>Show all</button></div>
+				<div class="distribution" aria-hidden="true"></div>
+				<div class="filters" aria-label="Filter by status"></div>
+				<div class="scroll">
+					<ul id="agents"></ul>
+					<div class="empty" id="no-agents">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 11h4v7H5a2 2 0 0 1-2-2ZM21 11h-4v7h4"/></svg>
+						<b>No agents yet</b><span>Waiting for agent updates.</span>
+					</div>
+				</div>
+			</section>
+		</div>
+		<section class="panel history">
+			<div class="section-head">
+				<h2>Recent calls</h2>
+				<select id="outcome" aria-label="Filter by call outcome"><option value="">All outcomes</option><option value="completed">Completed</option><option value="abandoned">Abandoned</option></select>
+			</div>
+			<div class="scroll">
+				<table aria-label="Most recent 20 ended calls">
+					<thead><tr><th>Caller</th><th>Queue</th><th>Agent</th><th>Wait time</th><th>Talk time</th><th>Ended (UTC)</th><th>Outcome</th></tr></thead>
+					<tbody id="recent"></tbody>
+				</table>
+				<div class="empty" id="no-recent"><b>No calls have ended yet</b></div>
+			</div>
+		</section>
 	</main>
-	<script>
-		const button = document.querySelector("button");
-		const count = document.querySelector("#count");
-		const message = document.querySelector('[role="status"]');
-
-		button.addEventListener("click", async () => {
-			button.disabled = true;
-			message.className = "";
-			message.textContent = "Checking database…";
-			try {
-				const response = await fetch("/api/health", { cache: "no-store" });
-				if (response.status === 200) {
-					count.value = Number(count.value) + 1;
-					message.className = "success";
-					message.textContent = "Database healthy · 200";
-				} else {
-					message.className = "failure";
-					message.textContent = "Check failed · " + response.status;
-				}
-			} catch {
-				message.className = "failure";
-				message.textContent = "Couldn’t reach the server";
-			} finally {
-				button.disabled = false;
-			}
-		});
-	</script>
+	<dialog id="picker" aria-labelledby="dialog-title">
+		<form id="run-form">
+			<div class="section-head"><h2 id="dialog-title">Select a run</h2><button type="button" id="close" aria-label="Close">×</button></div>
+			<label for="run-id">Run ID</label>
+			<input id="run-id" required pattern=".*\S.*" placeholder="Enter a run ID" autocomplete="off">
+			<div class="actions"><button type="button" id="latest">Follow latest</button><button class="primary">View run</button></div>
+		</form>
+	</dialog>
 </body>
 </html>
