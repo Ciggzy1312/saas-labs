@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Hello World! | Database health</title>
+	<style>
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			min-height: 100svh;
+			display: grid;
+			place-items: center;
+			padding: 20px;
+			background: radial-gradient(#dddce8 1px, transparent 1px) 0 0 / 20px 20px #f7f7fc;
+			color: #211d35;
+			font: 16px system-ui, sans-serif;
+		}
+		main {
+			width: min(100%, 390px);
+			padding: 36px clamp(20px, 6vw, 36px) 28px;
+			background: white;
+			border: 1px solid #e3e1ee;
+			border-radius: 24px;
+			box-shadow: 0 12px 36px #31215d0d, 0 3px 6px #31215d08;
+			text-align: center;
+		}
+		h1 { margin: 10px 0 26px; font-size: 2.2rem; letter-spacing: -0.05em; }
+		.counter {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 16px 20px;
+			background: #f5f3ff;
+			border-radius: 14px;
+			font-weight: 500;
+		}
+		output { font: bold 2rem ui-monospace, monospace; color: #5d3dd6; }
+		button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			width: 100%;
+			margin: 14px 0 18px;
+			padding: 15px;
+			border: 0;
+			border-radius: 14px;
+			background: #6242dc;
+			color: white;
+			font: inherit;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		button:hover { background: #5132bf; }
+		button:disabled { opacity: 0.65; cursor: wait; }
+		button:focus-visible { outline: 3px solid #302066; outline-offset: 3px; }
+		p { margin: 0; font-size: 0.9rem; color: #706b80; }
+		p::before {
+			content: "";
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			margin-right: 8px;
+			border-radius: 50%;
+			background: currentColor;
+		}
+		.success { color: #087451; }
+		.failure { color: #b32942; }
+	</style>
+</head>
+<body>
+	<main>
+		<svg width="124" height="94" viewBox="0 0 124 94" aria-hidden="true">
+			<ellipse cx="62" cy="85" rx="39" ry="5" fill="#eeeaff"/>
+			<g stroke="#302550" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+				<path fill="#a491fa" d="M32 51v20a30 12 0 0 0 60 0V51"/>
+				<path fill="#c0b2ff" d="M32 33v20a30 12 0 0 0 60 0V33"/>
+				<path fill="#d5cbff" d="M32 18v17a30 12 0 0 0 60 0V18"/>
+				<ellipse cx="62" cy="18" rx="30" ry="12" fill="#e7e1ff"/>
+				<path d="M51 33v4m22-4v4m-15-1q4 6 8 0" fill="none"/>
+				<path d="M41 51v2m0 16v2" stroke="white" stroke-width="4"/>
+				<path fill="#ffda76" d="m16 17 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM108 44l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+			</g>
+		</svg>
+		<h1>Hello World!</h1>
+		<div class="counter">
+			<label for="count">Successful checks</label>
+			<output id="count">0</output>
+		</div>
+		<button type="button">
+			<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M1 12h6l3-9 4 18 3-9h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+			</svg>
+			Check database
+		</button>
+		<p role="status">Ready to check</p>
+	</main>
+	<script>
+		const button = document.querySelector("button");
+		const count = document.querySelector("#count");
+		const message = document.querySelector('[role="status"]');
+
+		button.addEventListener("click", async () => {
+			button.disabled = true;
+			message.className = "";
+			message.textContent = "Checking database…";
+			try {
+				const response = await fetch("/api/health", { cache: "no-store" });
+				if (response.status === 200) {
+					count.value = Number(count.value) + 1;
+					message.className = "success";
+					message.textContent = "Database healthy · 200";
+				} else {
+					message.className = "failure";
+					message.textContent = "Check failed · " + response.status;
+				}
+			} catch {
+				message.className = "failure";
+				message.textContent = "Couldn’t reach the server";
+			} finally {
+				button.disabled = false;
+			}
+		});
+	</script>
+</body>
+</html>

@@ -1,18 +1,24 @@
-/**
- * Welcome to Cloudflare Workers! This is your first worker.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your worker in action
- * - Run `npm run deploy` to publish your worker
- *
- * Bind resources to your worker in `wrangler.jsonc`. After adding bindings, a type definition for the
- * `Env` object can be regenerated with `npm run cf-typegen`.
- *
- * Learn more at https://developers.cloudflare.com/workers/
- */
+import { env } from "cloudflare:workers";
+import { httpServerHandler } from "cloudflare:node";
+import express from "express";
 
-export default {
-	async fetch(request, env, ctx): Promise<Response> {
-		return new Response("Hello World!");
-	},
-} satisfies ExportedHandler<Env>;
+const app = express();
+
+// Middleware to parse JSON bodies
+app.use(express.json());
+
+app.get("/api/health", async (_req, res) => {
+	let healthy = false;
+	
+	try {
+		const result = await env.DB.prepare("SELECT 1 AS ok").first<number>("ok");
+		
+		healthy = result === 1;
+	} catch (error) {
+		console.error("D1 health check failed", error);
+	}
+	res.status(healthy ? 200 : 500).json({ healthy });
+});
+
+app.listen(3000);
+export default httpServerHandler({ port: 3000 });
